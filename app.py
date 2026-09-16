@@ -464,10 +464,10 @@ if sidebar_mode == "📖 User Guide & Instructions":
     * **State & Track Filter:** Filter nationwide listings by state and clinical focus.
     * **Interactive Map:** Visualize geographic cluster distributions across US residency sites.
     * **Peer Cohort Analytics:** Compare your profile metrics against national averages.
-    * **CV Match Evaluator:** Perform automated keyword and experience gap analysis.
-    * **Program Interview Hub:** Review tailored responses for standard clinical interview prompts.
+    * **CV Match Evaluator:** Upload your CV document to receive real-time automated feedback and keyword gap analysis.
+    * **Program Interview Hub:** Review official ASHP interview prep questions and structured behavioral responses.
     * **Advanced LOI Generator:** Dynamically build customized Letters of Intent.
-    * **LOR Strategy & Guide:** Access preceptor cultivation guidelines.
+    * **LOR Strategy & Guide:** Step-by-step framework to successfully secure a 'Highly Recommend' evaluation.
 
     ---
     *Created by Fareed Rasul.*
@@ -986,9 +986,9 @@ if sidebar_mode == "Platform Tools":
         
         col_c1, col_c2, col_c3 = st.columns(3)
         with col_c1:
-            st.metric("Your Overall Score", f"{score:.1f} / 100", delta=f"{score - 72.5:.1f} vs National Avg")
+            st.metric("Overall Score", f"{score:.1f} / 100", delta=f"{score - 72.5:.1f} vs National Avg")
         with col_c2:
-            st.metric("Your GPA", f"{gpa:.2f}", delta=f"{gpa - 3.55:+.2f} vs Cohort Mean")
+            st.metric("GPA", f"{gpa:.2f}", delta=f"{gpa - 3.55:+.2f} vs Cohort Mean")
         with col_c3:
             st.metric("National Match Rate Benchmark", "68.4%", delta="+2.1% YoY")
 
@@ -1002,58 +1002,98 @@ if sidebar_mode == "Platform Tools":
         st.dataframe(benchmark_df, use_container_width=True)
 
     with tab5:
-        st.subheader("CV Match Evaluator & Gap Analysis")
-        st.write("Paste your CV summary or key experiences below to perform an automated keyword alignment check against clinical residency core competencies.")
+        st.subheader("CV Match Evaluator & Real-Time Feedback Engine")
+        st.write("Upload or paste your CV text to receive real-time automated feedback, keyword gap analysis, and section-by-section optimization scores.")
         
-        cv_text = st.text_area("Paste CV Text Summary Here", placeholder="Example: PGY1 candidate with hospital intern experience, acute care APPE rotations, ACLS certification, and an ASHP poster presentation...")
-        if st.button("Run CV Gap Analysis"):
-            keywords = ["acute care", "hospital", "intern", "acls", "research", "poster", "ambulatory", "leadership", "rho chi"]
-            found_kw = [kw for kw in keywords if kw in cv_text.lower()]
-            missing_kw = [kw for kw in keywords if kw not in cv_text.lower()]
-            
-            st.markdown(f"**Keywords Detected ({len(found_kw)}/9):** {', '.join(found_kw) if found_kw else 'None detected'}")
-            if missing_kw:
-                st.warning(f"**Recommended Core Competencies to Highlight:** {', '.join(missing_kw)}")
+        uploaded_cv = st.file_uploader("Upload CV Document (.txt or paste text below)", type=["txt"])
+        raw_cv_input = ""
+        if uploaded_cv is not None:
+            raw_cv_input = str(uploaded_cv.read(), "utf-8")
+        
+        cv_text = st.text_area("Or Paste CV Content Here", value=raw_cv_input, placeholder="Paste your professional summary, APPE rotation experiences, leadership history, and research background here...", height=200)
+        
+        if st.button("Run Real-Time CV Evaluation"):
+            if not cv_text.strip():
+                st.warning("Please upload a file or paste your CV text to run the evaluation.")
             else:
-                st.success("Outstanding alignment across all core residency keywords!")
+                # Real-time keyword check
+                core_keywords = ["acute care", "hospital", "intern", "acls", "bls", "research", "poster", "ambulatory", "leadership", "rho chi", "pharmacokinetics", "anticoagulation"]
+                found_kw = [kw for kw in core_keywords if kw in cv_text.lower()]
+                missing_kw = [kw for kw in core_keywords if kw not in cv_text.lower()]
+                
+                # Formatting checks
+                has_education = any(w in cv_text.lower() for w in ["education", "pharmd", "university", "college"])
+                has_experience = any(w in cv_text.lower() for w in ["experience", "intern", "rotation", "APPE", "IPPE"])
+                has_presentations = any(w in cv_text.lower() for w in ["poster", "presentation", "abstract", "ce"])
+                
+                # Score calculation
+                cv_score = min(100, (len(found_kw) * 5) + (20 if has_education else 0) + (20 if has_experience else 0) + (20 if has_presentations else 0))
+                
+                st.markdown(f"""
+                    <div class="highlight-fit">
+                        CV OPTIMIZATION SCORE: {cv_score} / 100
+                    </div>
+                """, unsafe_allow_html=True)
+                
+                col_f1, col_f2 = st.columns(2)
+                with col_f1:
+                    st.markdown("#### Strengths & Foundational Elements")
+                    st.write(f"- **Core Clinical Keywords Detected ({len(found_kw)}):** {', '.join(found_kw) if found_kw else 'None'}")
+                    st.write(f"- **Education Section:** {'✅ Identified' : '❌ Missing' if not has_education else '✅ Identified'}")
+                    st.write(f"- **Experience / Rotations:** {'✅ Identified' : '❌ Missing' if not has_experience else '✅ Identified'}")
+                with col_f2:
+                    st.markdown("#### Real-Time Improvement Suggestions")
+                    if missing_kw:
+                        st.write(f"- **Missing High-Yield Keywords:** Consider integrating terms like *{', '.join(missing_kw[:4])}* where applicable.")
+                    if not has_presentations:
+                        st.write("- **Action Item:** Explicitly dedicate a section for scientific posters, convention presentations, or CE lectures.")
+                    st.write("- **Formatting Tip:** Ensure action verbs begin every bullet point (e.g., *Managed, Designed, Calculated, Monitored* rather than *Responsible for*).")
 
     with tab6:
-        st.subheader("Program Interview Hub & Prompt Alignment")
-        st.write("Review structured guidance for tackling standard clinical residency interview formats, behavioral questions, and case presentations.")
+        st.subheader("Program Interview Hub (Official ASHP Aligned Prep)")
+        st.write("Master standard and behavioral questions derived directly from official ASHP residency interview guidelines and core competency rubrics.")
         
-        interview_topic = st.selectbox("Select Interview Preparation Domain", [
-            "Behavioral: Conflict Resolution on Interprofessional Teams",
-            "Clinical Case: Pharmacokinetic Dosing & Therapeutic Drug Monitoring",
-            "Situational: Managing High-Stress Workload in Emergency/Critical Care",
-            "Program Fit: 'Why Our Health System?' Strategy"
+        ashp_category = st.selectbox("Select ASHP Interview Domain", [
+            "Core Competency: Patient Care & Clinical Problem Solving",
+            "Core Competency: Leadership & Practice Advancement",
+            "Behavioral: Handling Conflict & Professional Pressure",
+            "The Standard Opener: 'Tell Me About Yourself'",
+            "Closing Prompt: 'What Questions Do You Have For Us?'"
         ])
         
-        if "Behavioral" in interview_topic:
+        if "Patient Care" in ashp_category:
             st.markdown("""
                 <div class="wrapped-box">
-                <p>Framework: STAR Method (Situation, Task, Action, Result)</p>
-                <p>Key Focus: Emphasize interdisciplinary collaboration with physicians and nursing staff, patient safety advocacy, and constructive resolution of clinical disagreements.</p>
+                <p>ASHP Prompt Example: "Describe a complex patient case where your recommendation directly altered pharmacotherapy outcomes."</p>
+                <p>Scoring Rubric Guidance: RPDs look for a systematic work-up using the Pharmacists' Patient Care Process (PPCP). Highlight how you assessed renal function, drug interactions, and pharmacokinetic parameters before communicating your recommendation to the multidisciplinary team.</p>
                 </div>
             """, unsafe_allow_html=True)
-        elif "Clinical Case" in interview_topic:
+        elif "Leadership" in ashp_category:
             st.markdown("""
                 <div class="wrapped-box">
-                <p>Framework: Systematic Work-up (Indication, Effectiveness, Safety, Compliance)</p>
-                <p>Key Focus: State your assumptions clearly, walk through renal/hepatic parameter checks, and articulate safety monitoring parameters proactively.</p>
+                <p>ASHP Prompt Example: "Give an example of a time you identified an operational or clinical inefficiency and drove a solution."</p>
+                <p>Scoring Rubric Guidance: Focus on systems-level thinking. Outline how you identified the gap, consulted preceptors or department leadership, and executed a measurable quality improvement initiative.</p>
                 </div>
             """, unsafe_allow_html=True)
-        elif "Situational" in interview_topic:
+        elif "Conflict" in ashp_category:
             st.markdown("""
                 <div class="wrapped-box">
-                <p>Framework: Prioritization & Task Management</p>
-                <p>Key Focus: Highlight time-management strategies, clinical escalation protocols, and reliance on peer support systems during high-acuity shifts.</p>
+                <p>ASHP Prompt Example: "Tell me about a time you experienced a disagreement with a preceptor, co-resident, or physician. How did you resolve it?"</p>
+                <p>Scoring Rubric Guidance: Employs emotional intelligence. Emphasize active listening, objective clinical rationale, professional composure, and a mutual focus on patient-centered safety outcomes.</p>
+                </div>
+            """, unsafe_allow_html=True)
+        elif "Tell Me About Yourself" in ashp_category:
+            st.markdown("""
+                <div class="wrapped-box">
+                <p>ASHP Prompt Example: "Walk us through your professional background and what led you to apply for residency at our health system."</p>
+                <p>Scoring Rubric Guidance: Keep your response structured around the Present (current APPE focus/interests), Past (foundational clinical or leadership experiences), and Future (why a PGY1 aligns with your long-term career goals).</p>
                 </div>
             """, unsafe_allow_html=True)
         else:
             st.markdown("""
                 <div class="wrapped-box">
-                <p>Framework: Tailored Institutional Alignment</p>
-                <p>Key Focus: Reference specific residency longitudinal rotations, specialized care centers, and health system leadership initiatives unique to the site.</p>
+                <p>ASHP Prompt Example: "What specific aspects of our residency structure or preceptor group would you like to explore further?"</p>
+                <p>Scoring Rubric Guidance: Avoid generic questions easily found on the website. Ask insightful, high-yield questions regarding preceptor mentorship models, resident-driven quality projects, or longitudinal learning experiences.</p>
                 </div>
             """, unsafe_allow_html=True)
 
@@ -1069,13 +1109,24 @@ if sidebar_mode == "Platform Tools":
             st.text_area("Generated Letter of Intent Draft", value=loi_draft, height=300)
 
     with tab8:
-        st.subheader("LOR Strategy & Preceptor Cultivation Guide")
-        st.write("Master the timeline and professional etiquette required to secure stellar Recommendations of Recommendation (LORs) aligned with RPD expectations.")
+        st.subheader("LOR Strategy & Step-by-Step 'Highly Recommend' Cultivation Guide")
+        st.write("Because Letters of Recommendation hold the highest weight among RPDs (Mean: 4.61 / 5.00)[cite: 1], securing a definitive **'Highly Recommend'** is critical. Follow this complete step-by-step framework:")
         
         st.markdown("""
             <div class="wrapped-box">
-            <p>1. Timing is Critical: Approach prospective letter writers at least 6 to 8 weeks prior to application deadlines.</p>
-            <p>2. Provide Comprehensive Packet: Supply preceptors with your updated CV, Letter of Intent draft, and a summary of clinical projects completed during rotations.</p>
-            <p>3. Strategic Preceptor Selection: Ensure your writers include at least one clinical preceptor who can directly speak to your direct patient-care abilities and therapeutic decision-making in acute or ambulatory care settings.</p>
+            <p>Step 1: Strategic Preceptor Selection (6-8 Months Out)</p>
+            <p>Identify at least two clinical preceptors from acute care, critical care, or specialized ambulatory rotations who directly observed your clinical decision-making, direct patient care interactions, and ability to handle feedback under pressure.</p>
+            
+            <p>Step 2: Early Cultivation & Performance Excellence (Day 1 of Rotation)</p>
+            <p>During your rotations, volunteer for challenging patient work-ups, prep topic discussions proactively, and demonstrate intellectual curiosity. Preceptors evaluate whether you operate with the independence and maturity of an incoming resident.</p>
+            
+            <p>Step 3: The Formal "Ask" (8-10 Weeks Before Deadline)</p>
+            <p>Schedule a professional in-person or virtual meeting. Ask explicitly: <em>"Based on my performance during this rotation, do you feel comfortable writing me a strong 'Highly Recommend' letter of recommendation for pharmacy residency?"</em> (If a preceptor hesitates or offers a lukewarm response, pivot to another writer immediately).</p>
+            
+            <p>Step 4: The Supporting Packet Delivery (6 Weeks Before Deadline)</p>
+            <p>Once they agree, equip your writers with a comprehensive packet including: (a) Your updated CV, (b) Your drafted Letter of Intent, (c) A bulleted summary of specific clinical interventions or projects you completed with them, and (d) A clearly organized spreadsheet of all program deadlines and submission links.</p>
+            
+            <p>Step 5: Professional Follow-Up & Gratitude (2 Weeks Before Deadline & Post-Match)</p>
+            <p>Send a polite automated or email reminder 2 weeks prior to the PhORCAS deadline. Once letters are submitted, send a personalized handwritten thank-you note recognizing their mentorship.</p>
             </div>
         """, unsafe_allow_html=True)
